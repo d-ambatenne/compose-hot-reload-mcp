@@ -26,3 +26,7 @@ org.jetbrains.compose.reload.orchestration.UIExceptionEncoder
 org.jetbrains.compose.reload.orchestration.CriticalExceptionEncoder
 org.jetbrains.compose.reload.orchestration.BuildTaskResultEncoder
 org.jetbrains.compose.reload.orchestration.IntroductionEncoder
+org.jetbrains.compose.reload.orchestration.GetUITreeRequestEncoder
+org.jetbrains.compose.reload.orchestration.UITreeResponseEncoder
+org.jetbrains.compose.reload.orchestration.GetErrorsRequestEncoder
+org.jetbrains.compose.reload.orchestration.ErrorsResponseEncoder

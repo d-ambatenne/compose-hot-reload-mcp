@@ -575,6 +575,176 @@ internal class IntroductionEncoder : OrchestrationMessageEncoder<OrchestrationPa
     }
 }
 
+internal class GetUITreeRequestEncoder : OrchestrationMessageEncoder<OrchestrationMessage.GetUITreeRequest> {
+    override val messageType: Type<OrchestrationMessage.GetUITreeRequest> = type()
+    override val messageClassifier = classifier("GetUITreeRequest")
+    override fun encode(message: OrchestrationMessage.GetUITreeRequest): ByteArray = encodeByteArray {
+        writeFields(
+            "windowId" to message.windowId?.value?.encodeToByteArray(),
+            "maxDepth" to message.maxDepth?.encodeToByteArray(),
+            "includeSemantics" to message.includeSemantics.encodeToByteArray()
+        )
+    }
+
+    override fun decode(data: ByteArray): Try<OrchestrationMessage.GetUITreeRequest> = data.tryDecode {
+        val fields = readFields()
+        OrchestrationMessage.GetUITreeRequest(
+            windowId = fields["windowId"]?.decodeToString()?.let(::WindowId),
+            maxDepth = fields["maxDepth"]?.decodeToInt(),
+            includeSemantics = fields["includeSemantics"]?.decodeToBoolean() ?: true
+        )
+    }
+}
+
+internal class UITreeResponseEncoder : OrchestrationMessageEncoder<OrchestrationMessage.UITreeResponse> {
+    override val messageType: Type<OrchestrationMessage.UITreeResponse> = type()
+    override val messageClassifier = classifier("UITreeResponse")
+    override fun encode(message: OrchestrationMessage.UITreeResponse): ByteArray = encodeByteArray {
+        writeFields(
+            "requestId" to message.requestId.encodeToByteArray(),
+            "success" to message.success.encodeToByteArray(),
+            "errorMessage" to message.errorMessage?.encodeToByteArray(),
+            "windowId" to message.windowId?.value?.encodeToByteArray(),
+            "windowWidth" to message.windowWidth?.encodeToByteArray(),
+            "windowHeight" to message.windowHeight?.encodeToByteArray(),
+            "totalNodeCount" to message.totalNodeCount.encodeToByteArray(),
+            "nodes" to encodeByteArray {
+                writeInt(message.nodes.size)
+                message.nodes.forEach { node ->
+                    writeFields(
+                        "id" to node.id.encodeToByteArray(),
+                        "name" to node.name.encodeToByteArray(),
+                        "sourceFile" to node.sourceFile?.encodeToByteArray(),
+                        "lineNumber" to node.lineNumber?.encodeToByteArray(),
+                        "boundsX" to node.boundsX?.encodeToByteArray(),
+                        "boundsY" to node.boundsY?.encodeToByteArray(),
+                        "boundsWidth" to node.boundsWidth?.encodeToByteArray(),
+                        "boundsHeight" to node.boundsHeight?.encodeToByteArray(),
+                        "text" to node.text?.encodeToByteArray(),
+                        "testTag" to node.testTag?.encodeToByteArray(),
+                        "role" to node.role?.encodeToByteArray(),
+                        "childIds" to encodeByteArray {
+                            writeInt(node.childIds.size)
+                            node.childIds.forEach { writeInt(it) }
+                        }
+                    )
+                }
+            }
+        )
+    }
+
+    override fun decode(data: ByteArray): Try<OrchestrationMessage.UITreeResponse> = data.tryDecode {
+        val fields = readFields()
+        val nodes = fields.requireField("nodes").decode {
+            val size = readInt()
+            buildList(size) {
+                repeat(size) {
+                    val nf = readFields()
+                    val childIds = nf.requireField("childIds").decode {
+                        val c = readInt(); buildList(c) { repeat(c) { add(readInt()) } }
+                    }
+                    this += UITreeNode(
+                        id = nf.requireField("id").decodeToInt(),
+                        name = nf.requireField("name").decodeToString(),
+                        sourceFile = nf["sourceFile"]?.decodeToString(),
+                        lineNumber = nf["lineNumber"]?.decodeToInt(),
+                        boundsX = nf["boundsX"]?.decodeToInt(),
+                        boundsY = nf["boundsY"]?.decodeToInt(),
+                        boundsWidth = nf["boundsWidth"]?.decodeToInt(),
+                        boundsHeight = nf["boundsHeight"]?.decodeToInt(),
+                        text = nf["text"]?.decodeToString(),
+                        testTag = nf["testTag"]?.decodeToString(),
+                        role = nf["role"]?.decodeToString(),
+                        childIds = childIds
+                    )
+                }
+            }
+        }
+        OrchestrationMessage.UITreeResponse(
+            requestId = OrchestrationMessageId(fields.requireField("requestId")),
+            success = fields.requireField("success").decodeToBoolean(),
+            errorMessage = fields["errorMessage"]?.decodeToString(),
+            windowId = fields["windowId"]?.decodeToString()?.let(::WindowId),
+            windowWidth = fields["windowWidth"]?.decodeToInt(),
+            windowHeight = fields["windowHeight"]?.decodeToInt(),
+            totalNodeCount = fields.requireField("totalNodeCount").decodeToInt(),
+            nodes = nodes
+        )
+    }
+}
+
+internal class GetErrorsRequestEncoder : OrchestrationMessageEncoder<OrchestrationMessage.GetErrorsRequest> {
+    override val messageType: Type<OrchestrationMessage.GetErrorsRequest> = type()
+    override val messageClassifier = classifier("GetErrorsRequest")
+    override fun encode(message: OrchestrationMessage.GetErrorsRequest): ByteArray = byteArrayOf()
+    override fun decode(data: ByteArray): Try<OrchestrationMessage.GetErrorsRequest> =
+        OrchestrationMessage.GetErrorsRequest().toLeft()
+}
+
+internal class ErrorsResponseEncoder : OrchestrationMessageEncoder<OrchestrationMessage.ErrorsResponse> {
+    override val messageType: Type<OrchestrationMessage.ErrorsResponse> = type()
+    override val messageClassifier = classifier("ErrorsResponse")
+    override fun encode(message: OrchestrationMessage.ErrorsResponse): ByteArray = encodeByteArray {
+        writeFields(
+            "requestId" to message.requestId.encodeToByteArray(),
+            "success" to message.success.encodeToByteArray(),
+            "errorMessage" to message.errorMessage?.encodeToByteArray(),
+            "compileErrors" to encodeStructuredErrors(message.compileErrors),
+            "runtimeErrors" to encodeStructuredErrors(message.runtimeErrors),
+            "reloadErrors" to encodeStructuredErrors(message.reloadErrors)
+        )
+    }
+
+    override fun decode(data: ByteArray): Try<OrchestrationMessage.ErrorsResponse> = data.tryDecode {
+        val fields = readFields()
+        OrchestrationMessage.ErrorsResponse(
+            requestId = OrchestrationMessageId(fields.requireField("requestId")),
+            success = fields.requireField("success").decodeToBoolean(),
+            errorMessage = fields["errorMessage"]?.decodeToString(),
+            compileErrors = fields["compileErrors"]?.let { decodeStructuredErrors(it) } ?: emptyList(),
+            runtimeErrors = fields["runtimeErrors"]?.let { decodeStructuredErrors(it) } ?: emptyList(),
+            reloadErrors = fields["reloadErrors"]?.let { decodeStructuredErrors(it) } ?: emptyList()
+        )
+    }
+}
+
+private fun encodeStructuredErrors(errors: List<StructuredError>): ByteArray = encodeByteArray {
+    writeInt(errors.size)
+    errors.forEach { error ->
+        writeFields(
+            "type" to error.type.encodeToByteArray(),
+            "message" to error.message?.encodeToByteArray(),
+            "file" to error.file?.encodeToByteArray(),
+            "lineNumber" to error.lineNumber?.encodeToByteArray(),
+            "columnNumber" to error.columnNumber?.encodeToByteArray(),
+            "timestamp" to error.timestamp?.encodeToByteArray(),
+            "stacktrace" to error.stacktrace?.let { st ->
+                encodeByteArray { writeInt(st.size); st.forEach { writeString(it) } }
+            }
+        )
+    }
+}
+
+private fun decodeStructuredErrors(data: ByteArray): List<StructuredError> = data.decode {
+    val size = readInt()
+    buildList(size) {
+        repeat(size) {
+            val ef = readFields()
+            this += StructuredError(
+                type = ef.requireField("type").decodeToString(),
+                message = ef["message"]?.decodeToString(),
+                file = ef["file"]?.decodeToString(),
+                lineNumber = ef["lineNumber"]?.decodeToInt(),
+                columnNumber = ef["columnNumber"]?.decodeToInt(),
+                timestamp = ef["timestamp"]?.decodeToLong(),
+                stacktrace = ef["stacktrace"]?.decode {
+                    val s = readInt(); buildList(s) { repeat(s) { add(readString()) } }
+                }
+            )
+        }
+    }
+}
+
 private fun encodeStackTrace(stacktrace: List<StackTraceElement>): ByteArray = encodeByteArray {
     writeInt(stacktrace.size)
     stacktrace.forEach { ste ->

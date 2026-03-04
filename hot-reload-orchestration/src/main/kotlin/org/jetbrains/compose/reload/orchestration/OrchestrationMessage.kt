@@ -539,6 +539,66 @@ internal constructor() : OrchestrationPackage(), Serializable {
     }
 
 
+    /**
+     * Request the structured UI composition/semantics tree from the running application.
+     */
+    public data class GetUITreeRequest(
+        public val windowId: WindowId? = null,
+        public val maxDepth: Int? = null,
+        public val includeSemantics: Boolean = true,
+    ) : OrchestrationMessage() {
+        internal companion object {
+            @Suppress("unused")
+            internal const val serialVersionUID: Long = 0L
+        }
+    }
+
+    /**
+     * Response containing the structured UI tree.
+     */
+    public data class UITreeResponse(
+        public val requestId: OrchestrationMessageId,
+        public val success: Boolean,
+        public val errorMessage: String? = null,
+        public val windowId: WindowId? = null,
+        public val windowWidth: Int? = null,
+        public val windowHeight: Int? = null,
+        public val nodes: List<UITreeNode> = emptyList(),
+        public val totalNodeCount: Int = 0,
+    ) : OrchestrationMessage() {
+        internal companion object {
+            @Suppress("unused")
+            internal const val serialVersionUID: Long = 0L
+        }
+    }
+
+    /**
+     * Request structured error information from the running application.
+     */
+    public class GetErrorsRequest : OrchestrationMessage() {
+        internal companion object {
+            @Suppress("unused")
+            internal const val serialVersionUID: Long = 0L
+        }
+    }
+
+    /**
+     * Response containing structured errors categorized by type.
+     */
+    public data class ErrorsResponse(
+        public val requestId: OrchestrationMessageId,
+        public val success: Boolean,
+        public val errorMessage: String? = null,
+        public val compileErrors: List<StructuredError> = emptyList(),
+        public val runtimeErrors: List<StructuredError> = emptyList(),
+        public val reloadErrors: List<StructuredError> = emptyList(),
+    ) : OrchestrationMessage() {
+        internal companion object {
+            @Suppress("unused")
+            internal const val serialVersionUID: Long = 0L
+        }
+    }
+
     /* Base implementation */
     public var messageId: OrchestrationMessageId = OrchestrationMessageId.random()
         internal set
@@ -577,4 +637,39 @@ public data class OrchestrationMessageId(internal val value: String) : Serializa
 
 public fun OrchestrationMessageId(encoded: ByteArray): OrchestrationMessageId {
     return OrchestrationMessageId(encoded.decodeToString())
+}
+
+public data class UITreeNode(
+    public val id: Int,
+    public val name: String,
+    public val sourceFile: String? = null,
+    public val lineNumber: Int? = null,
+    public val boundsX: Int? = null,
+    public val boundsY: Int? = null,
+    public val boundsWidth: Int? = null,
+    public val boundsHeight: Int? = null,
+    public val text: String? = null,
+    public val testTag: String? = null,
+    public val role: String? = null,
+    public val childIds: List<Int> = emptyList(),
+) : Serializable {
+    internal companion object {
+        @Suppress("unused")
+        internal const val serialVersionUID: Long = 0L
+    }
+}
+
+public data class StructuredError(
+    public val type: String,
+    public val message: String?,
+    public val file: String? = null,
+    public val lineNumber: Int? = null,
+    public val columnNumber: Int? = null,
+    public val stacktrace: List<String>? = null,
+    public val timestamp: Long? = null,
+) : Serializable {
+    internal companion object {
+        @Suppress("unused")
+        internal const val serialVersionUID: Long = 0L
+    }
 }

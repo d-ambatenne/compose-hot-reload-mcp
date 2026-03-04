@@ -91,6 +91,7 @@ include(":hot-reload-test:core")
 include(":hot-reload-test:gradle-plugin")
 include(":hot-reload-test:gradle-jbr-resolver-plugin")
 include(":hot-reload-test:gradle-testFixtures")
+include(":hot-reload-mcp-server")
 include(":tests")
 
 gradle.beforeProject {
